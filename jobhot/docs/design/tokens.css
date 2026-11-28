@@ -1,0 +1,66 @@
+/* JobHot — Ember design tokens (Tailwind CSS v4).
+   NOT yet imported by src/index.css. Adopt in its own PR (see TODO.md §10b / BUG-04 rule: no drive-by reformatting).
+   Usage after import: bg-cream text-ink bg-ember text-ink  |  links: text-ember-deep  |  headings: font-display
+   Contrast ratios below were computed (WCAG 2.x relative luminance), not estimated. Re-check if a hex changes.
+   Revision 2 (2026-11-28): fixed a compile error (nested @utility), added neutral/status/focus tokens. */
+@theme {
+  --color-cream: #FFF8F0;        /* page background */
+  --color-surface: #FFFFFF;      /* cards, inputs */
+  --color-sunken: #F6EEE4;       /* NEW: neutral info tiles/wells (ink 15.9:1, muted 6.5:1) — use instead of ember-soft for static facts */
+  --color-ink: #1A1410;          /* text, borders on inputs, dark bands */
+  --color-muted: #5F534A;        /* secondary text (7.1:1 on cream) */
+  --color-line: #EADFD3;         /* DECORATIVE hairlines/card borders only (1.25:1) — never the only boundary of a control */
+  --color-line-strong: #857668;  /* NEW: control boundaries (checkbox, unfocused input, outlined button) — 4.4:1 on white, 4.2:1 on cream (WCAG 1.4.11 needs 3:1) */
+  --color-ember: #FF5A1F;        /* PRIMARY ACTION BACKGROUND — always pair with text-ink (5.9:1), never white text (3.1:1) */
+  --color-ember-deep: #B83B08;   /* ember as TEXT/links on cream or white (5.4:1) */
+  --color-ember-soft: #FFE6D6;   /* chips, selected states (ember-deep on it 4.8:1) */
+  --color-warn-soft: #FFF1C2;    /* "Còn n ngày" chip / urgent deadline tile */
+  --color-warn-ink: #6B4A00;     /* 7.2:1 on warn-soft */
+
+  /* NEW status colours — always pair with an icon or text, never colour alone. Pairs: text on its -soft background. */
+  --color-success: #1C6B3A;      /* 5.7:1 on success-soft, 6.5:1 on white */
+  --color-success-soft: #E3F4E8;
+  --color-danger: #B3261E;       /* 5.6:1 on danger-soft, 6.5:1 on white */
+  --color-danger-soft: #FDE8E6;
+  --color-info: #1F5A91;         /* 6.2:1 on info-soft, 7.2:1 on white */
+  --color-info-soft: #E4EFFA;
+  --color-focus: #1A1410;        /* NEW: focus ring (ink) — 2px ring + 2px offset, see .focus-ring */
+
+  /* TODO (not designed yet): dark-mode values */
+
+  --font-display: "Fraunces", Georgia, serif;                 /* headings only. Vietnamese verified: latin + latin-ext + vietnamese subsets cover every tested diacritic */
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;       /* UI + body; load the latin, latin-ext AND vietnamese subsets (each holds different glyphs) */
+
+  --radius-control: 0.875rem;    /* buttons, inputs (14px) */
+  --radius-card: 1rem;           /* cards (16px); large panels 1.25-2rem */
+  --radius-pill: 999px;
+}
+
+/* Floating chrome only (header, bottom nav, sticky apply/summary bar, filter sheet).
+   Never on cards, forms, tables or reading text. Solid fallbacks are mandatory.
+   Tailwind v4 rejects a nested/duplicate @utility ("`@utility` cannot be nested"), so the
+   @supports / @media fallbacks live INSIDE the single utility. Verified to compile on tailwindcss 4.3.5. */
+@utility glass {
+  background: rgb(255 248 240 / 0.94);
+  border: 1px solid var(--color-line);
+  @supports (backdrop-filter: blur(1px)) {
+    background: rgb(255 248 240 / 0.72);
+    backdrop-filter: blur(20px) saturate(1.5);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-cream);
+    backdrop-filter: none;
+  }
+}
+
+/* NEW: one visible focus style for every interactive element (keyboard only). */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
