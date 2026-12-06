@@ -1,3 +1,7 @@
+-- Client charset: without this line a client whose default is latin1 (stock MariaDB/Ubuntu `mariadb` CLI, many GUI tools) stores every
+-- Vietnamese string double-encoded. CREATE DATABASE below only sets the server-side default (TODO NEW-98).
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS jobhot CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 USE jobhot;
@@ -69,7 +73,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     company_description TEXT DEFAULT NULL,
     applicants INT DEFAULT 0,
     deadline DATE DEFAULT NULL,
-    status ENUM('pending', 'active', 'closed') NOT NULL DEFAULT 'active',
+    status ENUM('pending', 'active', 'closed') NOT NULL DEFAULT 'pending',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (employer_id) REFERENCES users(id) ON DELETE
     SET
@@ -498,6 +502,7 @@ VALUES
         NULL,
         NULL,
         NULL,
+        NULL,
         0,
         '2026-05-26',
         'active',
@@ -515,6 +520,7 @@ VALUES
         '20-35 triệu',
         'Phát triển và duy trì các ứng dụng web sử dụng ReactJS ở frontend và Node.js ở backend. Tham gia thiết kế kiến trúc hệ thống, review code và mentor junior developer.',
         'Tối thiểu 2 năm kinh nghiệm React, Node.js\nThành thạo TypeScript, REST API, Git\nCó kinh nghiệm với PostgreSQL hoặc MongoDB',
+        NULL,
         NULL,
         NULL,
         NULL,
@@ -550,6 +556,7 @@ VALUES
         NULL,
         NULL,
         NULL,
+        NULL,
         0,
         '2026-05-30',
         'active',
@@ -567,6 +574,7 @@ VALUES
         '20-35 triệu',
         'Phát triển và duy trì các ứng dụng web sử dụng ReactJS ở frontend và Node.js ở backend. Tham gia thiết kế kiến trúc hệ thống, review code và mentor junior developer.',
         'Tối thiểu 2 năm kinh nghiệm React, Node.js\nThành thạo TypeScript, REST API, Git\nCó kinh nghiệm với PostgreSQL hoặc MongoDB',
+        NULL,
         NULL,
         NULL,
         NULL,
@@ -602,6 +610,7 @@ VALUES
         NULL,
         NULL,
         NULL,
+        NULL,
         7,
         '2026-05-30',
         'active',
@@ -628,6 +637,7 @@ VALUES
         NULL,
         NULL,
         NULL,
+        NULL,
         22,
         '2026-06-25',
         'closed',
@@ -645,6 +655,7 @@ VALUES
         '22-32 triệu',
         'Xây dựng và tối ưu hóa hệ thống xử lý dữ liệu lớn.',
         'Kinh nghiệm 3+ năm\nThành thạo Python, Spark, SQL',
+        NULL,
         NULL,
         NULL,
         NULL,
@@ -771,14 +782,3 @@ VALUES
         'Hà Nội',
         'quyen@email.com'
     );
-
-ALTER TABLE
-    users
-ADD
-    COLUMN IF NOT EXISTS cv_data LONGTEXT DEFAULT NULL,
-ADD
-    COLUMN IF NOT EXISTS cv_name VARCHAR(255) DEFAULT NULL,
-ADD
-    COLUMN IF NOT EXISTS website VARCHAR(255) DEFAULT NULL,
-ADD
-    COLUMN IF NOT EXISTS company_size VARCHAR(50) DEFAULT NULL;

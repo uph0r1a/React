@@ -30,6 +30,24 @@ Rejected, and why:
 | Warn chip | `#FFF1C2` / `#6B4A00` | see tokens.css; recheck in the build |
 Rule: orange is a *fill* (with dark text) or, as text, only the deep variant. Colour never carries meaning alone (add icon/text).
 
+## 4b. Dark theme (UI-02, 2026-12-05)
+
+Chosen by the system (`prefers-color-scheme`) and forceable with `<html data-theme="light|dark">`; there is no switch in the UI yet. **Measured, not yet seen:** every pair below is checked by `scripts/theme-tokens.test.mjs`, but nobody has looked at the dark theme in a browser (none is available to CI); do that before calling it designed.
+
+Token names are roles, so the dark theme redefines the same names and no component carries a `dark:` class. The orange fill keeps its value, because it already works on dark: it is the one accent that does not flip.
+
+| Role | Dark value | Check |
+|---|---|---|
+| Page / card / well | `#16110E` / `#221B17` / `#100C0A` | raised = lighter, recessed = darker |
+| Ink (text) | `#F6EEE4` | 16.3:1 on the page, 14.8:1 on a card |
+| Muted text | `#B8AA9E` | 8.3:1 on the page, 7.5:1 on a card |
+| Line / control boundary | `#3A2F29` decorative / `#8C7C6F` | boundary 4.2:1 on a card (needs 3:1) |
+| Ember-deep (orange **text**) | `#FF9466` | 7.8:1 on a card, 7.1:1 on an ember-soft chip |
+| Chips (soft / text) | warn `#3A2E0B` / `#FFD875`, success `#14301F` / `#6FD08F`, danger `#431815` / `#FF8F86`, info `#14283D` / `#8FC1F2` | each 6.9:1 or better |
+| Band (footer, CTA) | `#2B221C`, text `#FFF8F0` | 14.8:1; a step above the page (1.2:1), so it still reads as a band |
+
+**Fixed colours (same in both themes):** `on-ember` (text on the orange fill — ink flips, so `text-ink` on `bg-ember` is wrong in dark and a test forbids it), `on-band`, `danger-solid` and `ember-solid` with `on-solid` (white text on a solid fill), `ember`. **Also theme-aware:** the glass tint (`--glass-rgb` = the page colour), the shadows (black, stronger) and the dialog scrim. **Not redone:** the static frames in `frames/` stay light-only references.
+
 ## 5. Typography
 Display: **Fraunces** (headings only). UI/body: **Be Vietnam Pro**. Both via self-hosted variable files with the Vietnamese subset. **Verified (rev 2):** both packages are OFL-1.1; with the `latin` + `latin-ext` + `vietnamese` subsets loaded every tested Vietnamese letter exists (the `vietnamese` file alone lacks plain letters like `â á ô ú`), and a 64 px stacked-diacritic render was clean at `line-height: 1.15` (use ≥ 1.25 for all-caps). Still to do: self-host, subset, preload. Scale used on the board: 14/16/18 body, 24/26/36/40/44/64 display.
 
@@ -37,7 +55,7 @@ Display: **Fraunces** (headings only). UI/body: **Be Vietnam Pro**. Both via sel
 8-pt grid; content max-width ≈ 1200 px; cards 16 px radius, controls 14 px, panels up to 32 px; hairline borders (`line`) instead of heavy shadows; generous whitespace on public pages, **denser, flat, glass-free surfaces for employer/admin tables** (not yet designed).
 
 ## 7. Glass rules (floating chrome only)
-Allowed: header, mobile bottom nav, sticky summary/apply bar, filter bottom sheet. Forbidden: cards, forms, tables, reading text. Required: solid fallback for `prefers-reduced-transparency` and no `backdrop-filter` support; test blur on a mid-range Android before shipping; keep text ≥ 4.5:1 over the worst-case background.
+Allowed: header, mobile bottom nav, sticky summary/apply bar, filter bottom sheet. Forbidden: cards, forms, tables, reading text. Required: solid fallback for `prefers-reduced-transparency` and no `backdrop-filter` support; test blur on a mid-range Android before shipping; keep text ≥ 4.5:1 over the worst-case background. Measured and enforced (DES-08): glass is 88% cream, text on it is `ink` or `muted` only (`ember-deep` fails over a dark backdrop), `scripts/glass-contrast.test.mjs` checks the numbers and `scripts/glass-check.py` measures the rendered pixels in Chromium in the glass state, with `prefers-reduced-transparency` and without `backdrop-filter`. The on-device scroll test is `docs/design/glass-device-test.md`.
 
 ## 8. Motion, imagery, icons
 Short (150–200 ms) ease-out transitions; honour `prefers-reduced-motion`. No decorative circles/gradients. Replace emoji with one line-icon set (e.g. lucide); category icons stored as keys. Company logos with initials fallback.

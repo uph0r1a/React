@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the local dev stack: MariaDB seed (repaired + checked) -> PHP API on :8081 -> Vite on :5173 with a proxy.
+# Start the local dev stack: MariaDB seed (imported + checked) -> PHP API on :8081 -> Vite on :5173 with a proxy.
 # Requires: mariadb client + running MariaDB on localhost, php 8.x, node/npm, python3.  LOCALHOST ONLY — never deploy this stack.
 # Usage: bash scripts/dev-up.sh [--reset]     (--reset drops and re-imports the local `jobhot` database)
 set -euo pipefail
@@ -12,9 +12,8 @@ MDB=(mariadb -uroot --default-character-set=utf8mb4)
 count() { "${MDB[@]}" -N -e "select count(*) from jobhot.$1" 2>/dev/null || echo 0; }
 if [[ "${1:-}" == "--reset" ]]; then "${MDB[@]}" -e "DROP DATABASE IF EXISTS jobhot"; fi
 if [[ "$(count jobs)" == "0" ]]; then
-  echo ">> importing seed (with NEW-110 repair, utf8mb4)"
-  "${MDB[@]}" -e "DROP DATABASE IF EXISTS jobhot"
-  ( echo "SET NAMES utf8mb4;"; python3 scripts/fix-seed.py server/jobhot.sql ) | "${MDB[@]}"
+  echo ">> importing seed (scripts/check-seed.sh: drops jobhot, imports server/jobhot.sql, asserts counts + Vietnamese)"
+  bash scripts/check-seed.sh
 fi
 J=$(count jobs); A=$(count applications); U=$(count users)
 [[ "$J" == "10" && "$A" == "6" ]] || { echo "seed check failed: jobs=$J (want 10) applications=$A (want 6); run with --reset" >&2; exit 1; }
@@ -29,4 +28,4 @@ trap 'kill $PHP_PID 2>/dev/null || true' EXIT
 sleep 1
 curl -fsS "http://127.0.0.1:8081/index.php?action=get-stats" >/dev/null || { echo "API did not start; see /tmp/jobhot-php.log" >&2; exit 1; }
 echo ">> API  http://127.0.0.1:8081/index.php   |  App  http://localhost:5173   (Ctrl-C stops both)"
-npx vite --config scripts/vite.dev.config.js --port 5173 --strictPort
+JOBHOT_API="${JOBHOT_API:-http://127.0.0.1:8081}" npx vite --port 5173 --strictPort   # this script starts PHP; the .NET API is the Vite default otherwise

@@ -12,10 +12,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'jobhot');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+// Database settings come from the environment (NEW-04), with the old local-development defaults. MariaDB is the only supported engine (docs/decisions/0006-mariadb-only.md).
+// JOBHOT_DB_SOCKET is for a server reached through a Unix socket, e.g. XAMPP (path in the ADR). Empty means TCP or PHP's default socket.
+function envOr(string $name, string $default): string
+{
+    $value = getenv($name);
+    return $value === false ? $default : $value;
+}
+
+define('DB_HOST', envOr('JOBHOT_DB_HOST', 'localhost'));
+define('DB_NAME', envOr('JOBHOT_DB_NAME', 'jobhot'));
+define('DB_USER', envOr('JOBHOT_DB_USER', 'root'));
+define('DB_PASS', envOr('JOBHOT_DB_PASS', ''));
+define('DB_SOCKET', envOr('JOBHOT_DB_SOCKET', ''));
 define('MAIL_HOST', 'smtp.gmail.com');
 define('MAIL_PORT', 587);
 define('MAIL_USER', 'tri.td.2777@aptechlearning.edu.vn');
@@ -40,9 +49,8 @@ function getDatabaseConnection(): PDO
 
     if ($connection === null) {
         try {
-            $socket = '/opt/lampp/var/mysql/mysql.sock';
-            $dsn = file_exists($socket)
-                ? 'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4;unix_socket=' . $socket
+            $dsn = DB_SOCKET !== ''
+                ? 'mysql:dbname=' . DB_NAME . ';charset=utf8mb4;unix_socket=' . DB_SOCKET
                 : 'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4';
             $connection = new PDO($dsn, DB_USER, DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
         } catch (PDOException $error) {
@@ -615,7 +623,13 @@ if ($action === 'apply-job') {
     $checkDup->execute([$jobId, $userId]);
     if ($checkDup->fetch()) sendJsonResponse(false, 'Bạn đã ứng tuyển vị trí này rồi.', [], 409);
 
-    $db->prepare("INSERT INTO applications (job_id, user_id, status) VALUES (?, ?, 'new')")->execute([$jobId, $userId]);
+    try {
+        $db->prepare("INSERT INTO applications (job_id, user_id, status) VALUES (?, ?, 'new')")->execute([$jobId, $userId]);
+    } catch (PDOException $e) {
+        // API-05: two simultaneous submits both pass the check above; the unique key uq_application (job_id, user_id) rejects the second.
+        if (($e->errorInfo[1] ?? 0) === 1062) sendJsonResponse(false, 'Bạn đã ứng tuyển vị trí này rồi.', [], 409);
+        throw $e;
+    }
     sendJsonResponse(true, 'Ứng tuyển thành công.');
 }
 
